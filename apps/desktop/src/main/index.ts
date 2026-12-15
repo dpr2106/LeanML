@@ -27,10 +27,12 @@ import type {
   PredictResponse,
   PredictionResultPayload,
   PreviewResponse,
+  SystemStats,
   TrainOptions,
   TrainResponse
 } from '../shared/types'
 import { EngineClient, type EngineError } from './engine'
+import { sampleSystemStats } from './system'
 
 let mainWindow: BrowserWindow | null = null
 let lastStatus: unknown = null
@@ -269,6 +271,8 @@ app.whenReady().then(() => {
   })
 
   ipcMain.handle('engine:cancel', () => engine.cancel())
+
+  ipcMain.handle('system:stats', (): SystemStats => sampleSystemStats())
 
   ipcMain.handle('engine:restart', async (): Promise<EngineRestartResponse> => {
     try {

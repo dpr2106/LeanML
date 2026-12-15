@@ -208,6 +208,14 @@ export type BundleManifestResponse =
   | { ok: true; manifest: BundleManifest }
   | { ok: false; error: EngineErrorInfo }
 
+export interface SystemStats {
+  cpuPercent: number
+  cpuCount: number
+  memoryUsedBytes: number
+  memoryTotalBytes: number
+  gpuActive: boolean
+}
+
 export type EngineRestartResponse =
   | { ok: true; handshake?: Record<string, unknown> }
   | { ok: false; error: EngineErrorInfo }

@@ -17,6 +17,7 @@ import type {
   SaveDialogOptions,
   SaveTextOptions,
   SaveTextResponse,
+  SystemStats,
   TrainOptions,
   TrainResponse
 } from '../shared/types'
@@ -29,6 +30,7 @@ const api = {
   predict: (options: PredictOptions): Promise<PredictResponse> =>
     ipcRenderer.invoke('engine:predict', options),
   cancel: (): Promise<unknown> => ipcRenderer.invoke('engine:cancel'),
+  systemStats: (): Promise<SystemStats> => ipcRenderer.invoke('system:stats'),
   restartEngine: (): Promise<EngineRestartResponse> =>
     ipcRenderer.invoke('engine:restart'),
   readBundleManifest: (path: string): Promise<BundleManifestResponse> =>

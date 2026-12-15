@@ -80,7 +80,9 @@ import ParticleField from './ParticleField'
 import PredictPanel from './PredictPanel'
 import HistoryPanel from './HistoryPanel'
 import CopyButton from './components/CopyButton'
+import { GuidedResultSummary } from './components/GuidedResultSummary'
 import { GuidedColumnPicker, GuidedPlan } from './components/GuidedTrain'
+import { SystemMonitor } from './components/SystemMonitor'
 import {
   asNumber,
   fixed,
@@ -741,6 +743,7 @@ export default function App(): JSX.Element {
   const [elapsed, setElapsed] = useState(0)
   const [showHelp, setShowHelp] = useState(false)
   const [importanceOrder, setImportanceOrder] = useState<'abs' | 'signed'>('abs')
+  const [resultDetailsOpen, setResultDetailsOpen] = useState(false)
   const [predictBundle, setPredictBundle] = useState<{ path: string; token: number } | null>(
     null
   )
@@ -750,6 +753,10 @@ export default function App(): JSX.Element {
   const navRefs = useRef<Array<HTMLButtonElement | null>>([])
   const startedAt = useRef<number | null>(null)
   const restoredRef = useRef(false)
+
+  useEffect(() => {
+    setResultDetailsOpen(false)
+  }, [result])
 
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
@@ -1483,6 +1490,9 @@ export default function App(): JSX.Element {
         : right.importance - left.importance
     )
     .slice(0, 6)
+  const topDrivers = [...importanceSource]
+    .sort((left, right) => Math.abs(right.importance) - Math.abs(left.importance))
+    .map((entry) => ({ feature: entry.feature, importance: entry.importance }))
   const hasPermutation = Array.isArray(result?.['permutationImportance'])
   const maxImportance = Math.max(1e-9, ...importance.map((entry) => Math.abs(entry.importance)))
   const crossValidation =
@@ -2966,6 +2976,19 @@ export default function App(): JSX.Element {
                   {resultTiming !== null ? ` · ${formatDuration(resultTiming)}` : ''}
                 </p>
 
+                {simpleMode && (
+                  <GuidedResultSummary
+                    task={resultTask === 'regression' ? 'regression' : 'classification'}
+                    target={String(result['target'] ?? target)}
+                    metrics={metrics ?? {}}
+                    drivers={topDrivers}
+                    detailsOpen={resultDetailsOpen}
+                    onToggleDetails={() => setResultDetailsOpen((value) => !value)}
+                  />
+                )}
+
+                {(!simpleMode || resultDetailsOpen) && (
+                  <>
                 <details className="run-details">
                   <summary>
                     <span>
@@ -3492,6 +3515,8 @@ export default function App(): JSX.Element {
                     ))}
                   </motion.div>
                 )}
+                  </>
+                )}
 
                 {artifacts && (
                   <motion.div
@@ -3562,6 +3587,8 @@ export default function App(): JSX.Element {
               v{handshake ? String(handshake['engineVersion']) : '0.0.1'}
             </span>
           </footer>
+
+          <SystemMonitor />
 
           <AnimatePresence>
             {dragging && (

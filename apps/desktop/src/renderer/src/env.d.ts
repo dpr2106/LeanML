@@ -17,6 +17,7 @@ import type {
   SaveDialogOptions,
   SaveTextOptions,
   SaveTextResponse,
+  SystemStats,
   TrainOptions,
   TrainResponse
 } from '../../shared/types'
@@ -31,6 +32,7 @@ declare global {
       train: (options: TrainOptions) => Promise<TrainResponse>
       predict: (options: PredictOptions) => Promise<PredictResponse>
       cancel: () => Promise<unknown>
+      systemStats: () => Promise<SystemStats>
       restartEngine: () => Promise<EngineRestartResponse>
       readBundleManifest: (path: string) => Promise<BundleManifestResponse>
       copyText: (text: string) => Promise<void>
