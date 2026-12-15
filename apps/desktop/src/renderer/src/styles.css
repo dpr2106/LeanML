@@ -1,21 +1,21 @@
 :root {
   color-scheme: dark;
-  --bg: #060a14;
-  --bg-soft: #0a1120;
-  --surface: rgba(17, 27, 46, 0.72);
-  --surface-strong: #101a2e;
-  --border: rgba(130, 158, 205, 0.14);
-  --border-strong: rgba(130, 158, 205, 0.3);
-  --text: #e8eefb;
-  --muted: #93a4c1;
-  --accent: #2dd4bf;
-  --accent-2: #818cf8;
+  --bg: #0b0d11;
+  --bg-soft: #10131a;
+  --surface: rgba(18, 21, 28, 0.92);
+  --surface-strong: #151922;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #eef1f6;
+  --muted: #8b94a6;
+  --accent: #10b981;
+  --accent-2: #6366f1;
   --sky: #38bdf8;
-  --violet: #c084fc;
+  --violet: #a78bfa;
   --num: #38bdf8;
-  --cat: #c084fc;
-  --warn: #fbbf24;
-  --danger: #f87171;
+  --cat: #a78bfa;
+  --warn: #f59e0b;
+  --danger: #ef4444;
   --mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, 'Cascadia Code',
     Consolas, monospace;
   font-family: 'Space Grotesk Variable', 'Segoe UI Variable Text', 'Segoe UI',
@@ -37,10 +37,11 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(1100px 600px at 12% -10%, rgba(45, 212, 191, 0.12), transparent 60%),
-    radial-gradient(900px 520px at 95% -6%, rgba(129, 140, 248, 0.14), transparent 58%),
-    radial-gradient(800px 700px at 50% 120%, rgba(56, 189, 248, 0.08), transparent 60%);
+  background-image: radial-gradient(
+    900px 420px at 50% -8%,
+    rgba(16, 185, 129, 0.06),
+    transparent 65%
+  );
   background-attachment: fixed;
 }
 
@@ -4077,4 +4078,139 @@ select.text-input {
   .sys-sep {
     display: none;
   }
+}
+
+
+/* Interactive Recharts containers */
+.rechart-box {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.rechart-axis-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  font-family: var(--mono);
+}
+
+/* Command Palette (cmdk) */
+.cmdk-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.cmdk-trigger:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.cmdk-trigger kbd,
+.cmdk-kbd {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+
+.cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 7, 10, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 14vh;
+}
+
+.cmdk-dialog {
+  width: min(520px, calc(100vw - 32px));
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.cmdk-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmdk-icon {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.cmdk-input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.cmdk-input::placeholder {
+  color: var(--muted);
+}
+
+.cmdk-list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.cmdk-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cmdk-group [cmdk-group-heading] {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cmdk-item[data-selected='true'] {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--accent);
 }

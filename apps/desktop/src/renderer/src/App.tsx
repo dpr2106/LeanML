@@ -55,7 +55,6 @@ import {
 import * as Select from '@radix-ui/react-select'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import NumberFlow from '@number-flow/react'
-import confetti from 'canvas-confetti'
 import { Toaster, toast } from 'sonner'
 import {
   useCallback,
@@ -76,10 +75,16 @@ import type {
   Task,
   ValueCount
 } from '../../shared/types'
-import ParticleField from './ParticleField'
 import PredictPanel from './PredictPanel'
 import HistoryPanel from './HistoryPanel'
 import CopyButton from './components/CopyButton'
+import {
+  InteractiveCurveChart,
+  ResidualHistogramChart,
+  type CurvePoint,
+  type ResidualBinPoint
+} from './components/Charts'
+import { CommandPalette } from './components/CommandPalette'
 import { GuidedResultSummary } from './components/GuidedResultSummary'
 import { GuidedColumnPicker, GuidedPlan } from './components/GuidedTrain'
 import { SystemMonitor } from './components/SystemMonitor'
@@ -490,8 +495,8 @@ function paramLabel(key: string): string {
   return key.includes('__') ? key.slice(key.lastIndexOf('__') + 2) : key
 }
 
-function toPoints(xs: unknown[], ys: unknown[], invertY = false): Array<[number, number]> {
-  const points: Array<[number, number]> = []
+function toUnitPoints(xs: unknown[], ys: unknown[]): CurvePoint[] {
+  const points: CurvePoint[] = []
   const length = Math.min(xs.length, ys.length)
   for (let index = 0; index < length; index += 1) {
     const x = asNumber(xs[index])
@@ -499,44 +504,12 @@ function toPoints(xs: unknown[], ys: unknown[], invertY = false): Array<[number,
     if (x === null || y === null) {
       continue
     }
-    const clampedX = Math.max(0, Math.min(1, x))
-    const clampedY = Math.max(0, Math.min(1, y))
-    points.push([clampedX * 100, (invertY ? 1 - clampedY : clampedY) * 100])
+    points.push({
+      x: Math.max(0, Math.min(1, x)),
+      y: Math.max(0, Math.min(1, y))
+    })
   }
   return points
-}
-
-function PathChart({
-  points,
-  diagonal,
-  xLabel,
-  yLabel,
-  summary
-}: {
-  points: Array<[number, number]>
-  diagonal?: boolean
-  xLabel?: string
-  yLabel?: string
-  summary?: string
-}): JSX.Element {
-  const path = points
-    .map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`)
-    .join(' ')
-  return (
-    <div className="curve-figure">
-      <svg
-        viewBox="0 0 100 100"
-        className="curve-chart"
-        role="img"
-        aria-label={summary ?? `${yLabel ?? 'y'} vs ${xLabel ?? 'x'}`}
-      >
-        {diagonal && <line x1={0} y1={100} x2={100} y2={0} className="curve-diagonal" />}
-        {path && <path d={path} className="curve-line" />}
-      </svg>
-      {yLabel && <span className="axis-label axis-y">{yLabel}</span>}
-      {xLabel && <span className="axis-label axis-x">{xLabel}</span>}
-    </div>
-  )
 }
 
 function MiniBars({ values, label }: { values: number[]; label: string }): JSX.Element | null {
@@ -721,6 +694,7 @@ export default function App(): JSX.Element {
 
   const [showAdvanced, setShowAdvanced] = useState(savedSettings.showAdvanced)
   const [simpleMode, setSimpleMode] = useState(savedSettings.simpleMode)
+  const [cmdOpen, setCmdOpen] = useState(false)
   const [testSize, setTestSize] = useState(savedSettings.testSize)
   const [seed, setSeed] = useState(savedSettings.seed)
   const [cvFolds, setCvFolds] = useState(savedSettings.cvFolds)
@@ -1398,15 +1372,6 @@ export default function App(): JSX.Element {
                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }
         })
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          confetti({
-            particleCount: 90,
-            spread: 72,
-            startVelocity: 34,
-            origin: { y: 0.68 },
-            colors: ['#2dd4bf', '#38bdf8', '#818cf8', '#c084fc', '#fbbf24']
-          })
-        }
       } else if (response.error.kind === 'training.cancelled') {
         setNotice('Training cancelled.')
         toast('Training cancelled')
@@ -1549,7 +1514,7 @@ export default function App(): JSX.Element {
       : null
   const rocPoints =
     rocCurve && Array.isArray(rocCurve.fpr) && Array.isArray(rocCurve.tpr)
-      ? toPoints(rocCurve.fpr, rocCurve.tpr, true)
+      ? toUnitPoints(rocCurve.fpr, rocCurve.tpr)
       : []
   const calibrationCurve =
     metrics?.['calibrationCurve'] && typeof metrics['calibrationCurve'] === 'object'
@@ -1562,7 +1527,7 @@ export default function App(): JSX.Element {
     calibrationCurve &&
     Array.isArray(calibrationCurve.meanPredicted) &&
     Array.isArray(calibrationCurve.fractionPositive)
-      ? toPoints(calibrationCurve.meanPredicted, calibrationCurve.fractionPositive, true)
+      ? toUnitPoints(calibrationCurve.meanPredicted, calibrationCurve.fractionPositive)
       : []
   const perClass =
     metrics?.['perClass'] && typeof metrics['perClass'] === 'object'
@@ -1681,11 +1646,6 @@ export default function App(): JSX.Element {
         <div className="app" ref={appRef} onPointerMove={handlePointerMove}>
           <div className="app-backdrop" aria-hidden="true">
             <div className="grid-overlay" />
-            <ParticleField />
-            <div className="spotlight" />
-            <div className="grain" />
-            <div className="cursor-halo" />
-            <div className="cursor-dot" />
           </div>
 
           <header className="topbar">
@@ -1756,6 +1716,17 @@ export default function App(): JSX.Element {
                   </button>
                 </div>
               )}
+              <Tip label="Command palette (Ctrl+K)">
+                <button
+                  type="button"
+                  className="cmdk-trigger"
+                  aria-label="Open command palette"
+                  onClick={() => setCmdOpen(true)}
+                >
+                  <span>Commands</span>
+                  <kbd>Ctrl K</kbd>
+                </button>
+              </Tip>
               <Tip label="Keyboard shortcuts">
                 <button
                   type="button"
@@ -3136,33 +3107,18 @@ export default function App(): JSX.Element {
                     </div>
                     {residualCounts.length > 0 && (
                       <div className="residual-histogram">
-                        <div
-                          className="residual-bars"
-                          role="img"
-                          aria-label="Residual histogram"
-                        >
-                          {residualCounts.map((count, index) => {
-                            const max = Math.max(1, ...residualCounts)
+                        <ResidualHistogramChart
+                          bins={residualCounts.map((count, index): ResidualBinPoint => {
                             const low = residualBins[index]
                             const high = residualBins[index + 1]
-                            return (
-                              <span
-                                key={index}
-                                style={{ height: `${Math.max(6, (count / max) * 100)}%` }}
-                                title={
-                                  low !== undefined && high !== undefined
-                                    ? `${fixed(low, 3)} … ${fixed(high, 3)}: ${count}`
-                                    : `${count}`
-                                }
-                              />
-                            )
+                            const label = low !== undefined ? fixed(low, 2) : String(index + 1)
+                            const range =
+                              low !== undefined && high !== undefined
+                                ? `${fixed(low, 3)} … ${fixed(high, 3)}`
+                                : label
+                            return { label, range, count }
                           })}
-                        </div>
-                        <div className="residual-axis">
-                          <span>{fixed(residualBins[0], 3)}</span>
-                          <span className="muted">residual</span>
-                          <span>{fixed(residualBins[residualBins.length - 1], 3)}</span>
-                        </div>
+                        />
                       </div>
                     )}
                   </motion.div>
@@ -3181,7 +3137,7 @@ export default function App(): JSX.Element {
                           <h3 className="subhead">
                             <ChartColumn size={14} /> ROC curve
                           </h3>
-                          <PathChart
+                          <InteractiveCurveChart
                             points={rocPoints}
                             diagonal
                             xLabel="False positive rate"
@@ -3200,9 +3156,10 @@ export default function App(): JSX.Element {
                           <h3 className="subhead">
                             <Target size={14} /> Calibration
                           </h3>
-                          <PathChart
+                          <InteractiveCurveChart
                             points={calibrationPoints}
                             diagonal
+                            accent="var(--sky)"
                             xLabel="Predicted probability"
                             yLabel="Observed frequency"
                             summary={`Calibration curve with ${calibrationPoints.length} bins comparing predicted probability to observed frequency.`}
@@ -3589,6 +3546,19 @@ export default function App(): JSX.Element {
           </footer>
 
           <SystemMonitor />
+          <CommandPalette
+            open={cmdOpen}
+            onOpenChange={setCmdOpen}
+            simpleMode={simpleMode}
+            hasResult={Boolean(result)}
+            onNavigate={(nextView) => setView(nextView)}
+            onToggleMode={() => setSimpleMode((value) => !value)}
+            onLoadSample={() => {
+              setView('train')
+              void loadSample()
+            }}
+            onExportMetrics={() => void exportMetrics()}
+          />
 
           <AnimatePresence>
             {dragging && (
