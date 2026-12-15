@@ -80,6 +80,7 @@ import ParticleField from './ParticleField'
 import PredictPanel from './PredictPanel'
 import HistoryPanel from './HistoryPanel'
 import CopyButton from './components/CopyButton'
+import { GuidedColumnPicker, GuidedPlan } from './components/GuidedTrain'
 import {
   asNumber,
   fixed,
@@ -121,6 +122,7 @@ interface ModelMeta {
 interface PersistedSettings {
   exportEnabled: boolean
   showAdvanced: boolean
+  simpleMode: boolean
   testSize: number
   seed: number
   cvFolds: number
@@ -145,6 +147,7 @@ interface PersistedDataset {
 const DEFAULT_SETTINGS: PersistedSettings = {
   exportEnabled: false,
   showAdvanced: false,
+  simpleMode: true,
   testSize: 0.2,
   seed: 42,
   cvFolds: 0,
@@ -650,6 +653,8 @@ export default function App(): JSX.Element {
       ...raw,
       exportEnabled: Boolean(raw.exportEnabled),
       showAdvanced: Boolean(raw.showAdvanced),
+      simpleMode:
+        raw.simpleMode === undefined ? DEFAULT_SETTINGS.simpleMode : Boolean(raw.simpleMode),
       testSize: typeof raw.testSize === 'number' ? raw.testSize : DEFAULT_SETTINGS.testSize,
       seed: typeof raw.seed === 'number' ? raw.seed : DEFAULT_SETTINGS.seed,
       cvFolds: typeof raw.cvFolds === 'number' ? raw.cvFolds : DEFAULT_SETTINGS.cvFolds,
@@ -713,6 +718,7 @@ export default function App(): JSX.Element {
   const [exportDir, setExportDir] = useState<string | null>(null)
 
   const [showAdvanced, setShowAdvanced] = useState(savedSettings.showAdvanced)
+  const [simpleMode, setSimpleMode] = useState(savedSettings.simpleMode)
   const [testSize, setTestSize] = useState(savedSettings.testSize)
   const [seed, setSeed] = useState(savedSettings.seed)
   const [cvFolds, setCvFolds] = useState(savedSettings.cvFolds)
@@ -829,6 +835,7 @@ export default function App(): JSX.Element {
     writeStorage(SETTINGS_KEY, {
       exportEnabled,
       showAdvanced,
+      simpleMode,
       testSize,
       seed,
       cvFolds,
@@ -844,6 +851,7 @@ export default function App(): JSX.Element {
   }, [
     exportEnabled,
     showAdvanced,
+    simpleMode,
     testSize,
     seed,
     cvFolds,
@@ -1250,12 +1258,6 @@ export default function App(): JSX.Element {
   const columnMeta = new Map(
     (profile?.columns ?? []).map((column) => [column.name, column] as const)
   )
-  const modelChoices = models
-    .filter((id) => modelMeta(id).task === effectiveTask)
-    .map((id) => ({ id, meta: modelMeta(id) }))
-  const activeModel = modelChoices.some(({ id }) => id === model)
-    ? model
-    : (modelChoices[0]?.id ?? '')
   const recommendedModel = useMemo(() => {
     const small = (profile?.rows ?? 0) < 500
     if (effectiveTask === 'regression') {
@@ -1263,6 +1265,21 @@ export default function App(): JSX.Element {
     }
     return small ? 'logistic_regression' : 'hist_gradient_boosting_classifier'
   }, [effectiveTask, profile?.rows])
+  const modelChoices = models
+    .filter((id) => modelMeta(id).task === effectiveTask)
+    .map((id) => ({ id, meta: modelMeta(id) }))
+  const preferredModel = modelChoices.some(({ id }) => id === recommendedModel)
+    ? recommendedModel
+    : (modelChoices[0]?.id ?? '')
+  const activeModel = modelChoices.some(({ id }) => id === model) ? model : preferredModel
+  const guidedExtras = [
+    cvFolds >= 2 ? `${cvFolds}-fold CV` : null,
+    tune ? `tuning on (${tuneIterations} tries)` : null,
+    calibration !== 'none' ? `${calibration} calibration` : null,
+    classWeight === 'balanced' ? 'balanced class weights' : null,
+    maxSeconds >= 1 ? `${maxSeconds}s time cap` : null,
+    Object.keys(overrides).length > 0 ? 'column overrides' : null
+  ].filter((item): item is string => Boolean(item))
   const targetOptions = (profile?.columns ?? []).map((column) => ({
     value: column.name,
     label: column.name
@@ -1740,6 +1757,17 @@ export default function App(): JSX.Element {
                   <Keyboard size={16} />
                 </button>
               </Tip>
+              <Tip label={simpleMode ? 'Switch to advanced mode' : 'Switch to guided mode'}>
+                <button
+                  type="button"
+                  className={`icon-button help-button${simpleMode ? ' is-active' : ''}`}
+                  aria-label={simpleMode ? 'Switch to advanced mode' : 'Switch to guided mode'}
+                  aria-pressed={simpleMode}
+                  onClick={() => setSimpleMode((value) => !value)}
+                >
+                  <Layers size={16} />
+                </button>
+              </Tip>
               <Tip
                 label={`Engine ${state}${
                   handshake ? ` · v${String(handshake['engineVersion'])}` : ''
@@ -2005,6 +2033,14 @@ export default function App(): JSX.Element {
                   </div>
                 )}
 
+                {simpleMode ? (
+                  <GuidedColumnPicker
+                    profile={profile}
+                    target={target}
+                    running={running}
+                    onPick={handleTargetChange}
+                  />
+                ) : (
                 <div className="dataset-workbench">
                   <div className="preview-pane">
                     <div className="pane-head">
@@ -2234,7 +2270,10 @@ export default function App(): JSX.Element {
                     )}
                   </aside>
                 </div>
-                <p className="muted path cache-path">Parquet cache: {profile.parquetPath}</p>
+                )}
+                {!simpleMode && (
+                  <p className="muted path cache-path">Parquet cache: {profile.parquetPath}</p>
+                )}
               </>
             )}
 
@@ -2254,7 +2293,8 @@ export default function App(): JSX.Element {
           >
             <div className="card-head">
               <h2>
-                <span className="step">02</span> <SlidersHorizontal size={17} /> Configure
+                <span className="step">02</span> <SlidersHorizontal size={17} />{' '}
+                {simpleMode ? 'Train' : 'Configure'}
               </h2>
               {detectedTask && (
                 <span className="head-chip">
@@ -2263,6 +2303,22 @@ export default function App(): JSX.Element {
               )}
             </div>
 
+            {simpleMode ? (
+              <GuidedPlan
+                target={target}
+                detectedTask={detectedTask}
+                task={task}
+                onTaskChange={setTask}
+                effectiveTask={effectiveTask}
+                modelLabel={modelMeta(activeModel).label}
+                includedCount={includedCount}
+                testSize={testSize}
+                rowCount={profile?.rows ?? 0}
+                extras={guidedExtras}
+                running={running}
+              />
+            ) : (
+            <>
             <div className="config-grid">
               <div className="field">
                 <span className="field-label">Target column</span>
@@ -2710,6 +2766,8 @@ export default function App(): JSX.Element {
                 )}
               </AnimatePresence>
             </div>
+            </>
+            )}
 
             <div className="run-summary">
               <span className="summary-chip">
