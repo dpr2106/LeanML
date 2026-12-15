@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import time
+import tracemalloc
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -159,6 +160,100 @@ def regression_case(name: str, loader: Callable[[], Any]) -> list[Result]:
     ]
 
 
+@dataclass
+class AblationResult:
+    dataset: str
+    task: str
+    parameter: str
+    value: Any
+    score: float
+    fit_seconds: float
+    peak_mb: float
+
+
+ABLATION_SWEEPS: list[tuple[str, list[Any]]] = [
+    ("max_bins", [8, 16, 32, 64, 128]),
+    ("max_depth", [1, 2, 3, 5, 8]),
+    ("learning_rate", [0.01, 0.05, 0.1, 0.2, 0.5]),
+    ("max_features", [0.25, 0.5, 0.75, 1.0]),
+]
+
+
+def evaluate_ablation(
+    dataset: str,
+    task: str,
+    x_train: Any,
+    x_test: Any,
+    y_train: Any,
+    y_test: Any,
+    parameter: str,
+    value: Any,
+) -> AblationResult:
+    kwargs = {**PARAMS, parameter: value}
+    model = (
+        ScratchClassifier(**kwargs)
+        if task == "classification"
+        else ScratchRegressor(**kwargs)
+    )
+    tracemalloc.start()
+    started = time.perf_counter()
+    model.fit(x_train, y_train)
+    fit_seconds = time.perf_counter() - started
+    _, peak_bytes = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    predictions = model.predict(x_test)
+    score = (
+        accuracy_score(y_test, predictions)
+        if task == "classification"
+        else r2_score(y_test, predictions)
+    )
+    return AblationResult(
+        dataset=dataset,
+        task=task,
+        parameter=parameter,
+        value=value,
+        score=float(score),
+        fit_seconds=fit_seconds,
+        peak_mb=peak_bytes / (1024.0 * 1024.0),
+    )
+
+
+def run_ablations() -> list[AblationResult]:
+    bc = load_breast_cancer()
+    bc_x_tr, bc_x_te, bc_y_tr, bc_y_te = train_test_split(
+        bc.data, bc.target, test_size=0.3, random_state=0, stratify=bc.target
+    )
+    diab = load_diabetes()
+    diab_x_tr, diab_x_te, diab_y_tr, diab_y_te = train_test_split(
+        diab.data, diab.target, test_size=0.3, random_state=0
+    )
+    datasets = [
+        ("breast_cancer", "classification", bc_x_tr, bc_x_te, bc_y_tr, bc_y_te),
+        ("diabetes", "regression", diab_x_tr, diab_x_te, diab_y_tr, diab_y_te),
+    ]
+    results: list[AblationResult] = []
+    for dataset, task, x_tr, x_te, y_tr, y_te in datasets:
+        for parameter, values in ABLATION_SWEEPS:
+            for value in values:
+                results.append(
+                    evaluate_ablation(dataset, task, x_tr, x_te, y_tr, y_te, parameter, value)
+                )
+    return results
+
+
+def ablations_to_markdown(results: list[AblationResult]) -> str:
+    lines = [
+        "| dataset | task | parameter | value | score | fit (s) | peak mem (MB) |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for r in results:
+        lines.append(
+            f"| {r.dataset} | {r.task} | `{r.parameter}` | {r.value} | "
+            f"{r.score:.4f} | {r.fit_seconds:.3f} | {r.peak_mb:.2f} |"
+        )
+    return "\n".join(lines)
+
+
 def to_markdown(results: list[Result]) -> str:
     lines = [
         "| dataset | task | model | score | fit (s) | predict (s) |",
@@ -175,15 +270,23 @@ def to_markdown(results: list[Result]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument(
+        "--ablations",
+        action="store_true",
+        help="Run hyperparameter ablation sweeps on breast_cancer and diabetes.",
+    )
     args = parser.parse_args()
 
-    results: list[Result] = []
-    results.extend(classification_case("iris", load_iris))
-    results.extend(classification_case("breast_cancer", load_breast_cancer))
-    results.extend(classification_case("wine", load_wine))
-    results.extend(regression_case("diabetes", load_diabetes))
+    if args.ablations:
+        table = ablations_to_markdown(run_ablations())
+    else:
+        results: list[Result] = []
+        results.extend(classification_case("iris", load_iris))
+        results.extend(classification_case("breast_cancer", load_breast_cancer))
+        results.extend(classification_case("wine", load_wine))
+        results.extend(regression_case("diabetes", load_diabetes))
+        table = to_markdown(results)
 
-    table = to_markdown(results)
     print(table)
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)

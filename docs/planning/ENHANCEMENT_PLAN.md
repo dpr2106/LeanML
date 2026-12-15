@@ -1,7 +1,7 @@
 ﻿# LeanML Enhancement Plan
 
 **Created:** 2026-12-14  
-**Status:** Phase 1 in progress (1.1 + 1.2 shipped)
+**Status:** Phase 1 & Phase 2 complete (1.1, 1.2, 2.1 shipped)
 
 ---
 
@@ -25,11 +25,12 @@
 
 ## Phase 2: Technical Depth (GBM Portfolio Signal)
 
-### ⏳ Task 2.1: GBM Ablation Benchmarks
+### ✅ Task 2.1: GBM Ablation Benchmarks — **DONE**
 **Files:** `scripts/benchmark_hist_gbm.py`, `docs/from-scratch-gbm.md`  
 **Description:** Add `--ablations` flag sweeping max_bins, max_depth, learning_rate, max_features on 2 datasets; output markdown table  
 **Acceptance:** One command reproduces table; table committed to docs with accuracy/fit-time/peak-memory  
-**Estimated:** 1-2 hours
+**Estimated:** 1-2 hours  
+**Completed:** 2026-12-15 — Added `--ablations` with `tracemalloc` peak memory tracking and committed the 38-run ablation table + takeaways to `docs/from-scratch-gbm.md`.
 
 ---
 

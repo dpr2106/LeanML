@@ -4,19 +4,20 @@ LeanML is a desktop app that makes classical machine-learning training accessibl
 ordinary, low-spec computers. V1 targets offline, CPU-only tabular (CSV) classification and
 regression; the architecture leaves room for small CPU deep-learning models in V2.
 
-> Planning the next phase (guided Simple mode, from-scratch gradient boosting)? See
-> [`PLAN.md`](PLAN.md).
+> Architecture & design rationale: [`docs/architecture-decisions.md`](docs/architecture-decisions.md) ·
+> From-scratch GBM & ablations: [`docs/from-scratch-gbm.md`](docs/from-scratch-gbm.md) ·
+> Roadmap: [`docs/planning/ENHANCEMENT_PLAN.md`](docs/planning/ENHANCEMENT_PLAN.md)
 
 ## Status
 
-**M7 — desktop parity: complete (2026-12-08).** The desktop UI now exposes the full V1 engine
-surface: advanced training controls, an in-app prediction screen, and run-history management, on
-top of the production-hardened M6 backend.
+**Guided Simple Mode + From-Scratch GBM shipped.** LeanML exposes both a 2-click Guided Simple
+Mode (pick target column → Train) and an Advanced Mode with full model/CV/tuning/column controls,
+plain-English result summaries, a live system HUD, in-app prediction, and run history.
 
 Measured outcomes:
 
-- 106 engine tests pass (unit, schema, golden/determinism, export, storage, JSON-Schema + live-pipe
-  contract); Ruff, strict mypy (source), `tsc`, and the renderer/main/preload build are clean.
+- **Verification:** 106 engine tests (`pytest -m "not perf"`), 41 desktop tests (`vitest`),
+  `pnpm check:contracts`, ESLint, Ruff, strict mypy, `tsc`, and the Electron build are green.
 - CSV import streams into Parquet in bounded chunks above 32 MB, promoting int→float and
   int→nullable dtypes without loading the whole file; inspect/preview read the Parquet cache.
 - `columns` accepts per-column `rename`, `type` (`numeric`/`categorical`/`ignore`), and `drop`;
