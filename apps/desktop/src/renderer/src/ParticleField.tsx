@@ -9,7 +9,7 @@ interface Particle {
   color: string
 }
 
-const TONES = ['94, 234, 212', '56, 189, 248', '129, 140, 248', '192, 132, 252'] as const
+const TONES = ['255, 46, 76', '255, 212, 38', '0, 210, 122', '255, 122, 0'] as const
 const LINK_DISTANCE = 132
 const CURSOR_DISTANCE = 185
 const PUSH_RADIUS = 112
@@ -69,8 +69,8 @@ export default function ParticleField(): JSX.Element {
           }
           const dist = Math.hypot(a.x - b.x, a.y - b.y)
           if (dist < LINK_DISTANCE) {
-            const alpha = (1 - dist / LINK_DISTANCE) * 0.16
-            context.strokeStyle = `rgba(129, 168, 220, ${alpha})`
+            const alpha = (1 - dist / LINK_DISTANCE) * 0.22
+            context.strokeStyle = `rgba(17, 18, 22, ${alpha * 0.45})`
             context.lineWidth = 0.6
             context.beginPath()
             context.moveTo(a.x, a.y)
@@ -93,9 +93,9 @@ export default function ParticleField(): JSX.Element {
           pointer.y,
           180
         )
-        halo.addColorStop(0, 'rgba(94, 234, 212, 0.17)')
-        halo.addColorStop(0.42, 'rgba(56, 189, 248, 0.06)')
-        halo.addColorStop(1, 'rgba(56, 189, 248, 0)')
+        halo.addColorStop(0, 'rgba(255, 212, 38, 0.24)')
+        halo.addColorStop(0.42, 'rgba(0, 210, 122, 0.1)')
+        halo.addColorStop(1, 'rgba(255, 46, 76, 0)')
         context.fillStyle = halo
         context.beginPath()
         context.arc(pointer.x, pointer.y, 180, 0, Math.PI * 2)
@@ -108,8 +108,8 @@ export default function ParticleField(): JSX.Element {
         for (const p of particles) {
           const dist = Math.hypot(p.x - pointer.x, p.y - pointer.y)
           if (dist < CURSOR_DISTANCE && dist > 0.001) {
-            const alpha = (1 - dist / CURSOR_DISTANCE) * 0.5
-            context.strokeStyle = `rgba(94, 234, 212, ${alpha})`
+            const alpha = (1 - dist / CURSOR_DISTANCE) * 0.45
+            context.strokeStyle = `rgba(214, 27, 57, ${alpha})`
             context.lineWidth = 0.7
             context.beginPath()
             context.moveTo(p.x, p.y)
@@ -127,7 +127,7 @@ export default function ParticleField(): JSX.Element {
       }
 
       if (pointer.active) {
-        context.fillStyle = 'rgba(94, 234, 212, 0.9)'
+        context.fillStyle = 'rgba(214, 27, 57, 0.9)'
         context.beginPath()
         context.arc(pointer.x, pointer.y, 2.4, 0, Math.PI * 2)
         context.fill()
