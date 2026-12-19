@@ -4,7 +4,7 @@ import { useEffect, useState, type JSX } from 'react'
 import type { SystemStats } from '../../../shared/types'
 
 const HISTORY = 12
-const POLL_MS = 1000
+const POLL_MS = 2500
 
 function gigabytes(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`
@@ -21,6 +21,9 @@ export function SystemMonitor(): JSX.Element | null {
     }
     let active = true
     const sample = async (): Promise<void> => {
+      if (document.hidden) {
+        return
+      }
       try {
         const next = await api.systemStats()
         if (!active) {

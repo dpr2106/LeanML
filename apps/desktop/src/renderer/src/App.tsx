@@ -1656,18 +1656,8 @@ export default function App(): JSX.Element {
           <header className="topbar">
             <div className="brand-mini">
               <div className="brand-mark" aria-hidden="true">
-                {[0.45, 0.72, 1].map((height, index) => (
-                  <motion.span
-                    key={height}
-                    style={{ height: `${height * 100}%` }}
-                    animate={reduceMotion ? undefined : { scaleY: [0.5, 1, 0.68, 0.9, 1] }}
-                    transition={{
-                      duration: 2.6,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                      delay: index * 0.18
-                    }}
-                  />
+                {[0.45, 0.72, 1].map((height) => (
+                  <span key={height} style={{ height: `${height * 100}%` }} />
                 ))}
               </div>
               <div className="brand-text">
@@ -1760,15 +1750,7 @@ export default function App(): JSX.Element {
                 }`}
               >
                 <div className="engine-pill" data-state={state}>
-                  <motion.span
-                    className="dot"
-                    animate={
-                      engineReady && !reduceMotion
-                        ? { scale: [1, 1.4, 1], opacity: [1, 0.6, 1] }
-                        : undefined
-                    }
-                    transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                  />
+                  <span className="dot" />
                   <span className="pill-state">{state}</span>
                   {handshake && (
                     <span className="pill-meta">
@@ -1834,24 +1816,8 @@ export default function App(): JSX.Element {
             <>
           <section className="hero">
             <div className="aurora-field" aria-hidden="true">
-              <motion.span
-                className="aurora aurora-a"
-                animate={
-                  reduceMotion
-                    ? undefined
-                    : { x: [0, 40, -20, 0], y: [0, -22, 16, 0], scale: [1, 1.12, 0.95, 1] }
-                }
-                transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-              />
-              <motion.span
-                className="aurora aurora-b"
-                animate={
-                  reduceMotion
-                    ? undefined
-                    : { x: [0, -34, 22, 0], y: [0, 20, -16, 0], scale: [1, 0.94, 1.1, 1] }
-                }
-                transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-              />
+              <span className="aurora aurora-a" />
+              <span className="aurora aurora-b" />
             </div>
 
             <motion.div

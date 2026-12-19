@@ -44,46 +44,30 @@ body {
 
 .neo-blob {
   position: absolute;
-  border-radius: 44% 56% 62% 38% / 48% 36% 64% 52%;
-  filter: blur(55px);
-  opacity: 0.45;
+  border-radius: 50%;
+  opacity: 0.52;
   pointer-events: none;
 }
 .neo-blob-r {
-  width: 440px;
-  height: 440px;
-  background: #ff3b5c;
-  top: -80px;
-  left: -80px;
-  animation: neoBlobA 13s ease-in-out infinite alternate;
+  width: 620px;
+  height: 620px;
+  background: radial-gradient(circle, rgba(255, 59, 92, 0.55) 0%, rgba(255, 59, 92, 0) 68%);
+  top: -170px;
+  left: -170px;
 }
 .neo-blob-y {
-  width: 480px;
-  height: 480px;
-  background: #ffd426;
-  top: 20%;
-  right: -110px;
-  animation: neoBlobB 15s ease-in-out infinite alternate;
+  width: 660px;
+  height: 660px;
+  background: radial-gradient(circle, rgba(255, 212, 38, 0.58) 0%, rgba(255, 212, 38, 0) 68%);
+  top: 12%;
+  right: -200px;
 }
 .neo-blob-g {
-  width: 460px;
-  height: 460px;
-  background: #00e083;
-  bottom: -100px;
-  left: 24%;
-  animation: neoBlobC 14s ease-in-out infinite alternate;
-}
-@keyframes neoBlobA {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(90px, 60px) scale(1.14); }
-}
-@keyframes neoBlobB {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(-100px, 75px) scale(1.12); }
-}
-@keyframes neoBlobC {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(70px, -80px) scale(1.15); }
+  width: 640px;
+  height: 640px;
+  background: radial-gradient(circle, rgba(0, 224, 131, 0.48) 0%, rgba(0, 224, 131, 0) 68%);
+  bottom: -190px;
+  left: 20%;
 }
 
 .aurora-field {
@@ -98,12 +82,46 @@ body {
 
 /* Topbar: Floating Ink Pill Bar */
 .topbar {
-  background: rgba(255, 253, 247, 0.92);
-  backdrop-filter: blur(14px);
+  background: var(--neo-cream);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 2.5px solid var(--ink);
   border-radius: 999px;
   box-shadow: 0 7px 0 var(--ink);
   padding: 10px 16px;
+}
+
+/* Disable unnecessary backdrop blurs & continuous idle animations */
+.card,
+.stepper,
+.dropzone,
+.sys-pill,
+.sys-pill.sys-hud,
+.view-tabs,
+.guided-picker,
+.model-card,
+.status-banner,
+.predict-scroll,
+.history-scroll,
+.command-dialog {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.brand-name,
+.card::after,
+.result-card::before,
+.btn-primary::after,
+.eyebrow,
+.hero-gradient,
+.sys-pill.sys-hud,
+.engine-pill .dot,
+.engine-pill[data-state='running'] .dot {
+  animation: none !important;
+}
+
+.aurora {
+  filter: none !important;
 }
 
 .brand-mark span {

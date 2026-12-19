@@ -11,8 +11,11 @@ interface Particle {
 
 const TONES = ['255, 46, 76', '255, 212, 38', '0, 210, 122', '255, 122, 0'] as const
 const LINK_DISTANCE = 132
+const LINK_DISTANCE_SQ = LINK_DISTANCE * LINK_DISTANCE
 const CURSOR_DISTANCE = 185
 const PUSH_RADIUS = 112
+const MIN_FRAME_MS = 50
+const IDLE_COAST_MS = 2800
 
 export default function ParticleField(): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -33,30 +36,33 @@ export default function ParticleField(): JSX.Element {
     let height = 0
     let particles: Particle[] = []
     let frame = 0
+    let running = false
+    let lastDraw = 0
+    let activeUntil = 0
 
     const spawn = (): Particle => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.16,
-      vy: (Math.random() - 0.5) * 0.16,
-      r: 0.6 + Math.random() * 1.5,
+      vx: (Math.random() - 0.5) * 0.28,
+      vy: (Math.random() - 0.5) * 0.28,
+      r: 1.0 + Math.random() * 1.4,
       color: TONES[Math.floor(Math.random() * TONES.length)] ?? TONES[0]
     })
 
     const resize = (): void => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       width = window.innerWidth
       height = window.innerHeight
-      canvas.width = Math.floor(width * dpr)
-      canvas.height = Math.floor(height * dpr)
+      canvas.width = Math.max(1, Math.floor(width))
+      canvas.height = Math.max(1, Math.floor(height))
       canvas.style.width = `${width}px`
       canvas.style.height = `${height}px`
-      context.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const count = Math.round(Math.min(92, Math.max(34, (width * height) / 24000)))
+      context.setTransform(1, 0, 0, 1, 0, 0)
+      const count = Math.round(Math.min(36, Math.max(18, (width * height) / 48000)))
       particles = Array.from({ length: count }, spawn)
     }
 
     const drawLinks = (): void => {
+      context.lineWidth = 0.7
       for (let i = 0; i < particles.length; i += 1) {
         const a = particles[i]
         if (!a) {
@@ -67,11 +73,12 @@ export default function ParticleField(): JSX.Element {
           if (!b) {
             continue
           }
-          const dist = Math.hypot(a.x - b.x, a.y - b.y)
-          if (dist < LINK_DISTANCE) {
-            const alpha = (1 - dist / LINK_DISTANCE) * 0.22
+          const dx = a.x - b.x
+          const dy = a.y - b.y
+          const distSq = dx * dx + dy * dy
+          if (distSq < LINK_DISTANCE_SQ) {
+            const alpha = (1 - Math.sqrt(distSq) / LINK_DISTANCE) * 0.22
             context.strokeStyle = `rgba(17, 18, 22, ${alpha * 0.45})`
-            context.lineWidth = 0.6
             context.beginPath()
             context.moveTo(a.x, a.y)
             context.lineTo(b.x, b.y)
@@ -134,11 +141,22 @@ export default function ParticleField(): JSX.Element {
       }
     }
 
-    const step = (): void => {
-      if (document.hidden) {
+    const stopLoop = (): void => {
+      running = false
+      cancelAnimationFrame(frame)
+    }
+
+    const step = (now: number): void => {
+      if (!running || document.hidden || !document.hasFocus() || now > activeUntil) {
+        stopLoop()
+        return
+      }
+      if (now - lastDraw < MIN_FRAME_MS) {
         frame = requestAnimationFrame(step)
         return
       }
+      lastDraw = now
+
       for (const p of particles) {
         if (pointer.active) {
           const dx = p.x - pointer.x
@@ -150,8 +168,8 @@ export default function ParticleField(): JSX.Element {
             p.vy += (dy / dist) * force
           }
         }
-        p.vx = p.vx * 0.999 + (Math.random() - 0.5) * 0.004
-        p.vy = p.vy * 0.999 + (Math.random() - 0.5) * 0.004
+        p.vx = p.vx * 0.999 + (Math.random() - 0.5) * 0.006
+        p.vy = p.vy * 0.999 + (Math.random() - 0.5) * 0.006
         p.x += p.vx
         p.y += p.vy
         if (p.x < -20) {
@@ -169,33 +187,65 @@ export default function ParticleField(): JSX.Element {
       frame = requestAnimationFrame(step)
     }
 
+    const wakeLoop = (durationMs = IDLE_COAST_MS): void => {
+      if (reduceMotion || document.hidden || !document.hasFocus()) {
+        return
+      }
+      activeUntil = Math.max(activeUntil, performance.now() + durationMs)
+      if (!running) {
+        running = true
+        lastDraw = 0
+        frame = requestAnimationFrame(step)
+      }
+    }
+
     const onMove = (event: PointerEvent): void => {
       pointer.x = event.clientX
       pointer.y = event.clientY
       pointer.active = true
+      wakeLoop()
     }
     const onLeave = (): void => {
       pointer.active = false
+      draw()
+    }
+    const onBlur = (): void => {
+      pointer.active = false
+      stopLoop()
+      draw()
+    }
+    const onFocus = (): void => {
+      wakeLoop(1200)
+    }
+    const onVisibility = (): void => {
+      if (document.hidden) {
+        stopLoop()
+      } else {
+        wakeLoop(1200)
+      }
     }
 
     resize()
+    draw()
     window.addEventListener('resize', resize)
 
-    if (reduceMotion) {
-      draw()
-    } else {
+    if (!reduceMotion) {
       window.addEventListener('pointermove', onMove, { passive: true })
       window.addEventListener('pointerleave', onLeave)
-      window.addEventListener('blur', onLeave)
-      frame = requestAnimationFrame(step)
+      window.addEventListener('blur', onBlur)
+      window.addEventListener('focus', onFocus)
+      document.addEventListener('visibilitychange', onVisibility)
+      wakeLoop(1500)
     }
 
     return () => {
-      cancelAnimationFrame(frame)
+      stopLoop()
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerleave', onLeave)
-      window.removeEventListener('blur', onLeave)
+      window.removeEventListener('blur', onBlur)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
 
