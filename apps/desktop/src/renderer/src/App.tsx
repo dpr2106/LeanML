@@ -77,6 +77,7 @@ import type {
 } from '../../shared/types'
 import PredictPanel from './PredictPanel'
 import HistoryPanel from './HistoryPanel'
+import ParticleField from './ParticleField'
 import CopyButton from './components/CopyButton'
 import {
   InteractiveCurveChart,
@@ -1645,7 +1646,11 @@ export default function App(): JSX.Element {
       <Tooltip.Provider delayDuration={160}>
         <div className="app" ref={appRef} onPointerMove={handlePointerMove}>
           <div className="app-backdrop" aria-hidden="true">
+            <span className="neo-blob neo-blob-r" />
+            <span className="neo-blob neo-blob-y" />
+            <span className="neo-blob neo-blob-g" />
             <div className="grid-overlay" />
+            <ParticleField />
           </div>
 
           <header className="topbar">
@@ -3582,7 +3587,7 @@ export default function App(): JSX.Element {
             )}
           </AnimatePresence>
         </div>
-        <Toaster theme="dark" position="bottom-right" closeButton />
+        <Toaster theme="light" position="bottom-right" closeButton />
       </Tooltip.Provider>
     </MotionConfig>
   )
