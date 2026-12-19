@@ -212,6 +212,13 @@ body {
 .hero-chip:nth-child(4) { background: #ffdce2; }
 
 /* Stepper */
+.stepper {
+  background: var(--neo-cream);
+  border: 2.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  border-radius: 999px;
+  padding: 10px 18px;
+}
 .stepper-dot {
   background: var(--neo-cream);
   border: 2px solid var(--ink);
@@ -226,13 +233,15 @@ body {
   background: var(--neo-green);
   color: #062113;
 }
-.stepper-label {
+.stepper-label,
+.stepper-step.is-active .stepper-label,
+.stepper-step.is-done .stepper-label {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 800;
 }
 .stepper-line {
   background: var(--ink);
-  opacity: 0.25;
+  opacity: 0.28;
 }
 
 /* Neo-Kinetic Chunky Cards */
@@ -248,6 +257,20 @@ body {
 }
 .card::before {
   display: none;
+}
+
+.card-head h2,
+.subhead,
+.pane-head h3,
+.guided-head h3,
+.model-section-head h3 {
+  color: var(--ink);
+  font-weight: 800;
+}
+.card-head h2 svg,
+.pane-head h3 svg,
+.subhead svg {
+  color: var(--neo-red);
 }
 
 .step {
@@ -278,6 +301,14 @@ body {
   border: 2px solid var(--ink);
   color: var(--ink);
   box-shadow: 3px 3px 0 var(--ink);
+}
+.dropzone-text strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+.dropzone-text span {
+  color: var(--muted);
+  font-weight: 600;
 }
 
 /* Buttons */
@@ -508,6 +539,157 @@ body {
   border-top: 2px solid var(--ink);
   color: var(--ink);
   font-weight: 700;
+}
+
+/* Comprehensive High-Contrast Text & Surface Overrides */
+.feature-name,
+.model-name,
+.diag-value,
+.history-model,
+.predict-prediction,
+.col-name,
+.override-name,
+.toggle-text,
+.progress-phase,
+.progress-pct,
+.summary-chip strong,
+.tuning-compare-row,
+.confusion-table td.is-correct,
+.gr-meaning-title,
+.gr-drivers-title,
+.gr-driver-label,
+.advanced-title,
+.help-head,
+.drag-card strong {
+  color: var(--ink) !important;
+  font-weight: 800;
+}
+
+.confusion-table td.is-correct {
+  background: #6ee7b7 !important;
+  border: 1.5px solid var(--ink);
+}
+
+.model-desc,
+.model-trait,
+.model-chip,
+.summary-chip,
+.diag-params,
+.predict-probability,
+.importance-label,
+.phase-chip,
+.history-metric,
+.sys-key,
+.sys-value,
+.sys-total,
+.tuning-compare-key,
+.search-space,
+.class-balance-head,
+.preview-table th,
+.preview-table td,
+.advanced-toggle,
+.run-details > summary,
+.run-details > summary > span,
+.gr-sentence,
+.gr-meaning-use,
+.gr-meaning-list li,
+.gr-footnote {
+  color: var(--ink) !important;
+}
+
+.run-details {
+  background: #fff9e6 !important;
+  border: 2px solid var(--ink) !important;
+  border-radius: 14px !important;
+}
+
+.run-details-body,
+.confusion-table th,
+.per-class table th,
+.per-class table td {
+  color: var(--ink) !important;
+}
+
+.model-badge,
+.model-icon,
+.summary-chip,
+.phase-chip.is-done,
+.history-metric,
+.guided-chip-task,
+.guided-chip-tag,
+.head-chip {
+  background: var(--neo-yellow) !important;
+  color: var(--ink) !important;
+  border: 1.5px solid var(--ink) !important;
+  font-weight: 700;
+}
+
+.head-chip.accent {
+  background: #e9d5ff !important;
+  color: var(--ink) !important;
+  border: 1.5px solid var(--ink) !important;
+  font-weight: 800;
+}
+
+.importance-label,
+.override-name,
+.history-model,
+.predict-scroll th,
+.predict-scroll td,
+.predict-probability,
+.history-table th,
+.history-table td {
+  color: var(--ink) !important;
+}
+
+.predict-prediction {
+  color: var(--neo-green-ink) !important;
+  font-weight: 800 !important;
+}
+
+.predict-probability {
+  color: var(--muted) !important;
+  font-weight: 600;
+}
+
+.warning-list li {
+  background: #fffbeb !important;
+  border-color: var(--ink) !important;
+  border-left: 4px solid var(--neo-yellow) !important;
+  color: var(--ink) !important;
+  font-weight: 600;
+}
+
+.warning-list li.is-info {
+  background: #ecfeff !important;
+  border-color: var(--ink) !important;
+  border-left: 4px solid #0284c7 !important;
+  color: var(--ink) !important;
+}
+
+.model-card.is-selected .model-icon {
+  background: var(--ink) !important;
+  color: var(--neo-yellow) !important;
+}
+
+.sys-pill {
+  background: var(--neo-cream) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 4px 4px 0 var(--ink) !important;
+}
+.sys-key { font-weight: 800; }
+.sys-value { color: var(--neo-red) !important; font-weight: 800; }
+
+.select-trigger,
+.text-input,
+.compact-select {
+  color: var(--ink) !important;
+}
+
+.icon-button,
+.copy-button {
+  color: var(--ink) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
