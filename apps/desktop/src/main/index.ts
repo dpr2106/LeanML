@@ -52,12 +52,13 @@ function testOverride(name: string): string | null {
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
+    title: 'LeanML',
     width: 1100,
     height: 780,
     minWidth: 820,
     minHeight: 600,
     show: false,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#fff6e5',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
